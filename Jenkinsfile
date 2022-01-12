@@ -2,7 +2,6 @@ def repo = 'git@github.com:Internet2/grouper.git'
 def gpg_key = '1D3F3E9E30C7F312'
 def jdk_id = 'Corretto-JDK8'
 def maven_id = 'Maven-3.8.4'
-def gpg_key = '1D3F3E9E30C7F312' //mch***@isc.upenn.edu
 
 def tag_pattern = /^GROUPER_RELEASE_(\d+\.\d+\.\w+)$/
 
