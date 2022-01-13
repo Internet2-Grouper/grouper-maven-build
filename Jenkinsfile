@@ -8,6 +8,8 @@ def tag_pattern = /^(\d+\.\d+\.\w+)$/
 def grouper_src_branch = "GROUPER_RELEASE_${git_tag}"
 
 node('docker') {
+    sh 'env | sort'
+
     if (git_tag ==~ tag_pattern ) {
         stage("PgpImport") {
             withCredentials([file(credentialsId: 'grouper-pgp', variable: 'GPG_KEYS')]) {
