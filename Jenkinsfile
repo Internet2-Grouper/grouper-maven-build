@@ -12,7 +12,7 @@ node('docker') {
 
     if (git_tag ==~ tag_pattern ) {
         stage("PgpImport") {
-            withCredentials([file(credentialsId: 'grouper-pgp', variable: 'GPG_KEYS')]) {
+            withCredentials([file(credentialsId: 'grouper-sonatype-login', variable: 'GPG_KEYS')]) {
                 sh 'gpg --keyring=pubring.gpg --no-default-keyring --import $GPG_KEYS'
             }
         }
