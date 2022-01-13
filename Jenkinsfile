@@ -14,7 +14,8 @@ node('docker') {
     if (git_tag ==~ tag_pattern ) {
         stage("PgpImport") {
             withCredentials([file(credentialsId: gpg_cred_id, variable: 'GPG_KEYS')]) {
-                sh 'gpg --merge --keyring=pubring.gpg --no-default-keyring --import $GPG_KEYS'
+                sh 'gpg --version'
+                sh 'gpg --keyring=pubring.gpg --no-default-keyring --import $GPG_KEYS || true'
             }
         }
 
