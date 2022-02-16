@@ -50,7 +50,7 @@ node('docker') {
                     mavenSettingsFilePath: "travis/mvn.settings.xml",
                     jdk: jdk_id
                     ) {
-                        sh "mvn -f grouper-parent versions:set -DnewVersion=${grouper_version}"
+                        sh "JAVA_HOME=/home/centos/agent/tools/hudson.model.JDK/Corretto-JDK8/amazon-corretto-8.322.06.2-linux-x64 mvn -f grouper-parent versions:set -DnewVersion=${grouper_version}"
                 }
             }
         }
