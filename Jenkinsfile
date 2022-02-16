@@ -64,7 +64,7 @@ node('docker') {
                     mavenOpts: '-Xmx2048m',
                     jdk: jdk_id
                     ) {
-                        sh "mvn -f grouper-parent clean compile package"
+                        sh "JAVA_HOME=/home/centos/agent/tools/hudson.model.JDK/Corretto-JDK8/amazon-corretto-8.322.06.2-linux-x64 mvn -f grouper-parent clean compile package"
                 }
             }
         }
@@ -79,7 +79,7 @@ node('docker') {
                         mavenOpts: '-Xmx2048m',
                         jdk: jdk_id
                         ) {
-                            sh "mvn -f grouper-parent deploy -Prelease -Dgpg.keyname=$GPG_KEY"
+                            sh "JAVA_HOME=/home/centos/agent/tools/hudson.model.JDK/Corretto-JDK8/amazon-corretto-8.322.06.2-linux-x64 mvn -f grouper-parent deploy -Prelease -Dgpg.keyname=$GPG_KEY"
                     }
                 }
             }
