@@ -3,7 +3,7 @@ def jdk_id = 'Corretto-JDK8'
 def maven_id = 'Maven-3.8.4'
 def gpg_cred_id = 'grouper-gpg-key'
 def sonatype_cred_id = 'grouper-sonatype-login'
-def gpg_key = '1D3F3E9E30C7F312'
+def gpg_key = '30C7F312'
 
 def git_tag = env.TAG_NAME ?: env.BRANCH_NAME
 def tag_pattern = /^(\d+\.\d+\.\w+)$/
