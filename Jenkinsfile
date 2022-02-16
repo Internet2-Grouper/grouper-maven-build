@@ -16,6 +16,8 @@ node('docker') {
             withCredentials([file(credentialsId: gpg_cred_id, variable: 'GPG_KEYS')]) {
                 sh 'gpg --version'
                 sh 'gpg --keyring=pubring.gpg --no-default-keyring --import $GPG_KEYS || true'
+                sh 'java --version'
+                sh 'ls /tmp'
             }
         }
 
