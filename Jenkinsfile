@@ -1,6 +1,6 @@
 def repo = 'https://github.com/Internet2/grouper.git'
 def jdk_id = 'Corretto-JDK8'
-def java_home = '/home/centos/agent/tools/hudson.model.JDK/Corretto-JDK8/amazon-corretto-8.342.07.1-linux-x64'
+def java_home = '/home/centos/agent/tools/hudson.model.JDK/Corretto-JDK8/amazon-corretto-8.342.07.4-linux-x64'
 def maven_id = 'maven'
 def gpg_cred_id = 'grouper-gpg-key'
 def sonatype_cred_id = 'grouper-sonatype-login'
