@@ -45,6 +45,11 @@ node('docker') {
             println "Extracted grouper version '${grouper_version}' from input '${git_tag}'"
             sh 'echo JAVA_HOME=$JAVA_HOME'
             withMaven(
+             def java_home = sh(
+                     script: 'find /home/centos/agent/tools/hudson.model.JDK/Corretto-JDK8/ -maxdepth 1 -type d -name "ama*"', 
+                     returnStdout: true
+                ).trim()
+                sh "echo ${java_home}"
                 maven: maven_id,
                 mavenSettingsFilePath: "travis/mvn.settings.xml",
                 jdk: jdk_id
