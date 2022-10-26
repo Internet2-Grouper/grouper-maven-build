@@ -11,8 +11,9 @@ node('docker') {
   def gpg_cred_id = 'grouper-gpg-key'
   def sonatype_cred_id = 'grouper-sonatype-login'
   def gpg_key = '30C7F312'
-
+  
   def git_tag = env.TAG_NAME ?: env.BRANCH_NAME
+  git_tag='2.6.16'
   def tag_pattern = /^(\d+\.\d+\.\w+)$/
   def grouper_src_branch = "GROUPER_RELEASE_${git_tag}"
  
