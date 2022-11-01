@@ -1,16 +1,21 @@
-def repo = 'https://github.com/Internet2/grouper.git'
-def jdk_id = 'Corretto-JDK8'
-def java_home = '/home/centos/agent/tools/hudson.model.JDK/Corretto-JDK8/amazon-corretto-8.342.07.4-linux-x64'
-def maven_id = 'maven'
-def gpg_cred_id = 'grouper-gpg-key'
-def sonatype_cred_id = 'grouper-sonatype-login'
-def gpg_key = '30C7F312'
-
-def git_tag = env.TAG_NAME ?: env.BRANCH_NAME
-def tag_pattern = /^(\d+\.\d+\.\w+)$/
-def grouper_src_branch = "GROUPER_RELEASE_${git_tag}"
-
 node('docker') {
+  def repo = 'https://github.com/Internet2/grouper.git'
+  def jdk_id = 'Corretto-JDK8'
+  // def java_home = '/home/centos/agent/tools/hudson.model.JDK/Corretto-JDK8/amazon-corretto-8.342.07.4-linux-x64'
+  def java_home = sh(
+   script: 'find /home/centos/agent/tools/hudson.model.JDK/Corretto-JDK8/ -maxdepth 1 -type d -name "ama*"', 
+   returnStdout: true
+  ).trim()
+  sh "echo ${java_home}"
+  def maven_id = 'maven'
+  def gpg_cred_id = 'grouper-gpg-key'
+  def sonatype_cred_id = 'grouper-sonatype-login'
+  def gpg_key = '30C7F312'
+  
+  def git_tag = env.TAG_NAME ?: env.BRANCH_NAME
+  git_tag='2.6.16'
+  def tag_pattern = /^(\d+\.\d+\.\w+)$/
+  def grouper_src_branch = "GROUPER_RELEASE_${git_tag}"
  
     if (git_tag ==~ tag_pattern ) {
         environment {
@@ -40,7 +45,6 @@ node('docker') {
 
         stage('Version') {
             def grouper_version = (git_tag =~ tag_pattern)[0][1]
-
             println "Extracted grouper version '${grouper_version}' from input '${git_tag}'"
             sh 'echo JAVA_HOME=$JAVA_HOME'
             withMaven(
@@ -60,6 +64,11 @@ node('docker') {
                 mavenOpts: '-Xmx2048m',
                 jdk: jdk_id
                 ) {
+                   java_home = sh(
+                     script: 'find /home/centos/agent/tools/hudson.model.JDK/Corretto-JDK8/ -maxdepth 1 -type d -name "ama*"', 
+                     returnStdout: true
+                    ).trim()
+                    sh "echo ${java_home}"
                     sh "JAVA_HOME=${java_home} mvn -f grouper-parent clean compile package"
             }
         }
