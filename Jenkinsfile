@@ -50,7 +50,7 @@ node('docker') {
                 mavenSettingsFilePath: "travis/mvn.settings.xml",
                 jdk: jdk_id
                 ) {
-                    sh "java --version"
+                    sh "JAVA_HOME=${java_home} java --version"
                     sh "JAVA_HOME=${java_home} mvn -f grouper-parent versions:set -DnewVersion=${grouper_version}"
             }
         }
