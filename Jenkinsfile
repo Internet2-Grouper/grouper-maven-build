@@ -5,7 +5,7 @@ node('docker') {
    script: 'find /home/centos/agent/tools/hudson.model.JDK/Corretto-JDK17/ -maxdepth 1 -type d -name "ama*"', 
    returnStdout: true
   ).trim()
-  sh 'echo ${java_home}'
+  sh "echo ${java_home}"
   def maven_id = 'maven'
   def gpg_cred_id = 'grouper-gpg-key'
   def sonatype_cred_id = 'grouper-sonatype-login'
