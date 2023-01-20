@@ -2,7 +2,7 @@ node('docker') {
   def repo = 'https://github.com/Internet2/grouper.git'
   def jdk_id = 'Corretto-JDK17'
   def java_home = sh(
-   script: 'find /home/centos/agent/tools/hudson.model.JDK/Corretto-JDK17/ -maxdepth 1 -type d -name "ama*"', 
+   script: 'find /home/centos/agent/tools/hudson.model.JDK/Corretto-JDK17/ -maxdepth 1 -type d -name "ama*" || true', 
    returnStdout: true
   ).trim()
   sh "echo ${java_home}"
