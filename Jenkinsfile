@@ -50,7 +50,6 @@ node('docker') {
                 mavenSettingsFilePath: "travis/mvn.settings.xml",
                 jdk: jdk_id
                 ) {
-                    sh "JAVA_HOME=${java_home} java --version"
                     sh "JAVA_HOME=${java_home} mvn -f grouper-parent versions:set -DnewVersion=${grouper_version}"
             }
         }
@@ -62,7 +61,6 @@ node('docker') {
                 mavenOpts: '-Xmx2048m',
                 jdk: jdk_id
                 ) {
-                    sh "java --version"
                     sh "JAVA_HOME=${java_home} mvn -f grouper-parent clean compile package"
             }
         }
@@ -75,7 +73,6 @@ node('docker') {
                     mavenOpts: '-Xmx2048m',
                     jdk: jdk_id
                     ) {
-                        sh "java --version"
                         sh "JAVA_HOME=${java_home} mvn -f grouper-parent deploy -Prelease -Dgpg.keyname='${gpg_key}'"
                     }
             }
