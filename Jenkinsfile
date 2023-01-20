@@ -13,7 +13,7 @@ node('docker') {
   
   // hard coding the tag name for this testing of jdk17
   // def git_tag = env.TAG_NAME ?: env.BRANCH_NAME
-  def git_tag = 2.6.19
+  def git_tag = '2.6.19'
   def tag_pattern = /^(\d+\.\d+\.\w+)$/
 
   def grouper_src_branch = "GROUPER_RELEASE_${git_tag}"
