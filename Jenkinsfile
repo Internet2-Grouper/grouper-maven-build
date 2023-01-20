@@ -48,7 +48,7 @@ node('docker') {
                 jdk: jdk_id
                 ) {
                     sh "java --version"
-                    sh "mvn -f grouper-parent versions:set -DnewVersion=${grouper_version}"
+                    sh "JAVA_HOME=${java_home} mvn -f grouper-parent versions:set -DnewVersion=${grouper_version}"
             }
         }
 
@@ -61,7 +61,7 @@ node('docker') {
                 jdk: jdk_id
                 ) {
                     sh "java --version"
-                    sh "mvn -f grouper-parent clean compile package"
+                    sh "JAVA_HOME=${java_home} mvn -f grouper-parent clean compile package"
             }
         }
 
@@ -74,7 +74,8 @@ node('docker') {
                     mavenOpts: '-Xmx2048m',
                     jdk: jdk_id
                     ) {
-                        sh "mvn -f grouper-parent deploy -Prelease -Dgpg.keyname='${gpg_key}'"
+                        sh "java --version"
+                        sh "JAVA_HOME=${java_home} mvn -f grouper-parent deploy -Prelease -Dgpg.keyname='${gpg_key}'"
                     }
             }
         }
