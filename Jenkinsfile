@@ -1,8 +1,12 @@
 node('docker') {
   def repo = 'https://github.com/Internet2/grouper.git'
   def jdk_id = 'Corretto-JDK17'
+  // since Amazon Corretto is packaged in such a way that it is in a nested directory under the root of the tar file,
+  // we have this script to find that directory, and use that for JAVA_HOME
+  // the or true thing is to get around the fact this script will fail the first time a new jenkins worker node come up
+  // e.g. /home/centos/agent/tools/hudson.model.JDK/Corretto-JDK17/amazon-corretto-17.0.6.10.1-linux-x64
   def java_home = sh(
-   script: 'find /home/centos/agent/tools/hudson.model.JDK/Corretto-JDK17/ -maxdepth 1 -type d -name "ama*"', 
+   script: 'find /home/centos/agent/tools/hudson.model.JDK/Corretto-JDK17/ -maxdepth 1 -type d -name "ama*" || true', 
    returnStdout: true
   ).trim()
   sh "echo ${java_home}"
