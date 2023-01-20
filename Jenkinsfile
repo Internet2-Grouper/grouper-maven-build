@@ -26,7 +26,6 @@ node('docker') {
             withCredentials([file(credentialsId: gpg_cred_id, variable: 'GPG_KEYS')]) {
                 sh 'gpg --version'
                 sh 'gpg --keyring=pubring.gpg --no-default-keyring --import $GPG_KEYS || true'
-                sh 'java --version'
             }
         }
         stage("Checkout") {
@@ -46,7 +45,6 @@ node('docker') {
         stage('Version') {
             def grouper_version = (git_tag =~ tag_pattern)[0][1]
             println "Extracted grouper version '${grouper_version}' from input '${git_tag}'"
-            sh 'echo JAVA_HOME=$JAVA_HOME'
             withMaven(
                 maven: maven_id,
                 mavenSettingsFilePath: "travis/mvn.settings.xml",
@@ -58,7 +56,6 @@ node('docker') {
         }
 
         stage('Build') {
-            sh 'echo JAVA_HOME=$JAVA_HOME'
             withMaven(
                 maven: maven_id,
                 mavenSettingsFilePath: "travis/mvn.settings.xml",
@@ -72,7 +69,6 @@ node('docker') {
 
         stage('Release') {
             withCredentials([usernamePassword(credentialsId: sonatype_cred_id, usernameVariable: 'SONATYPE_USER', passwordVariable: 'SONATYPE_PWD')]) {
-                sh 'java --version'
                 withMaven(
                     maven: maven_id,
                     mavenSettingsFilePath: "travis/mvn.settings.xml",
