@@ -20,7 +20,7 @@ node('docker') {
  
     if (git_tag ==~ tag_pattern ) {
         environment {
-            JAVA_HOME=java_home
+          JAVA_HOME=${java_home}
         }
         stage("PgpImport") {
             withCredentials([file(credentialsId: gpg_cred_id, variable: 'GPG_KEYS')]) {
