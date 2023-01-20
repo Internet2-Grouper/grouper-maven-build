@@ -1,6 +1,11 @@
 node('docker') {
   def repo = 'https://github.com/Internet2/grouper.git'
   def jdk_id = 'Corretto-JDK17'
+  def java_home = sh(
+   script: 'find /home/centos/agent/tools/hudson.model.JDK/Corretto-JDK17/ -maxdepth 1 -type d -name "ama*"', 
+   returnStdout: true
+  ).trim()
+  sh "echo ${java_home}"
   def maven_id = 'maven'
   def gpg_cred_id = 'grouper-gpg-key'
   def sonatype_cred_id = 'grouper-sonatype-login'
