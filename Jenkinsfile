@@ -1,9 +1,12 @@
 node('docker') {
   def repo = 'https://github.com/Internet2/grouper.git'
-  def jdk_id = 'Corretto-JDK8'
-  // def java_home = '/home/centos/agent/tools/hudson.model.JDK/Corretto-JDK8/amazon-corretto-8.342.07.4-linux-x64'
+  def jdk_id = 'Corretto-JDK17'
+  // since Amazon Corretto is packaged in such a way that it is in a nested directory under the root of the tar file,
+  // we have this script to find that directory, and use that for JAVA_HOME
+  // the or true thing is to get around the fact this script will fail the first time a new jenkins worker node come up
+  // e.g. /home/centos/agent/tools/hudson.model.JDK/Corretto-JDK17/amazon-corretto-17.0.6.10.1-linux-x64
   def java_home = sh(
-   script: 'find /home/centos/agent/tools/hudson.model.JDK/Corretto-JDK8/ -maxdepth 1 -type d -name "ama*"', 
+   script: 'find /home/centos/agent/tools/hudson.model.JDK/Corretto-JDK17/ -maxdepth 1 -type d -name "ama*" || true', 
    returnStdout: true
   ).trim()
   sh "echo ${java_home}"
@@ -12,20 +15,21 @@ node('docker') {
   def sonatype_cred_id = 'grouper-sonatype-login'
   def gpg_key = '30C7F312'
   
-  def git_tag = env.TAG_NAME ?: env.BRANCH_NAME
+  // hard coding the tag name for this testing of jdk17
+  // def git_tag = env.TAG_NAME ?: env.BRANCH_NAME
+  def git_tag = '4.0.0'
   def tag_pattern = /^(\d+\.\d+\.\w+)$/
+
   def grouper_src_branch = "GROUPER_RELEASE_${git_tag}"
  
     if (git_tag ==~ tag_pattern ) {
         environment {
-            JAVA_HOME=java_home
+          JAVA_HOME=${java_home}
         }
         stage("PgpImport") {
             withCredentials([file(credentialsId: gpg_cred_id, variable: 'GPG_KEYS')]) {
                 sh 'gpg --version'
                 sh 'gpg --keyring=pubring.gpg --no-default-keyring --import $GPG_KEYS || true'
-                sh 'echo $JAVA_HOME'
-                sh 'java --version'
             }
         }
         stage("Checkout") {
@@ -45,7 +49,6 @@ node('docker') {
         stage('Version') {
             def grouper_version = (git_tag =~ tag_pattern)[0][1]
             println "Extracted grouper version '${grouper_version}' from input '${git_tag}'"
-            sh 'echo JAVA_HOME=$JAVA_HOME'
             withMaven(
                 maven: maven_id,
                 mavenSettingsFilePath: "travis/mvn.settings.xml",
@@ -56,25 +59,18 @@ node('docker') {
         }
 
         stage('Build') {
-            sh 'echo JAVA_HOME=$JAVA_HOME'
             withMaven(
                 maven: maven_id,
                 mavenSettingsFilePath: "travis/mvn.settings.xml",
                 mavenOpts: '-Xmx2048m',
                 jdk: jdk_id
                 ) {
-                   java_home = sh(
-                     script: 'find /home/centos/agent/tools/hudson.model.JDK/Corretto-JDK8/ -maxdepth 1 -type d -name "ama*"', 
-                     returnStdout: true
-                    ).trim()
-                    sh "echo ${java_home}"
                     sh "JAVA_HOME=${java_home} mvn -f grouper-parent clean compile package"
             }
         }
 
         stage('Release') {
             withCredentials([usernamePassword(credentialsId: sonatype_cred_id, usernameVariable: 'SONATYPE_USER', passwordVariable: 'SONATYPE_PWD')]) {
-                sh 'echo JAVA_HOME=$JAVA_HOME'
                 withMaven(
                     maven: maven_id,
                     mavenSettingsFilePath: "travis/mvn.settings.xml",
