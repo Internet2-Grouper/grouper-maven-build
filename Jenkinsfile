@@ -12,13 +12,13 @@ def gpg_cred_id = 'grouper-gpg-key'
 def sonatype_cred_id = 'grouper-sonatype-login'
 def gpg_key = '30C7F312'
 
-def git_tag = env.TAG_NAME ?: env.BRANCH_NAME
+  def git_tag = '2.5.69'
 def tag_pattern = /^(\d+\.\d+\.\w+)$/
 def grouper_src_branch = "GROUPER_RELEASE_${git_tag}"
 
     if (git_tag ==~ tag_pattern ) {
         environment {
-            JAVA_HOME=java_home
+            JAVA_HOME='/home/centos/agent/tools/hudson.model.JDK/Corretto-JDK8/amazon-corretto-8.392.08.1-linux-x64'
         }
         stage("PgpImport") {
             withCredentials([file(credentialsId: gpg_cred_id, variable: 'GPG_KEYS')]) {
