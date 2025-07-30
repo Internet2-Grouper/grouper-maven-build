@@ -69,12 +69,8 @@ node('docker') {
             }
         }
 
-        stage('Print env') {
-            // No 'steps' block in Scripted Pipeline
-            sh 'printenv'
-        }
         stage('Release') {
-            withCredentials([usernamePassword(credentialsId: grouper-sonatype-login, usernameVariable: 'SONATYPE_USER', passwordVariable: 'SONATYPE_PWD')]) {
+            withCredentials([usernamePassword(credentialsId: sonatype_cred_id, usernameVariable: 'SONATYPE_USER', passwordVariable: 'SONATYPE_PWD')]) {
                 withMaven(
                     maven: maven_id,
                     mavenSettingsFilePath: "travis/mvn.settings.xml",
