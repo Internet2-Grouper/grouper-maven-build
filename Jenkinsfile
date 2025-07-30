@@ -70,9 +70,8 @@ node('docker') {
         }
 
         stage('Print env') {
-            steps {
-                sh 'printenv'
-            }
+            // No 'steps' block in Scripted Pipeline
+            sh 'printenv'
         }
         stage('Release') {
             withCredentials([usernamePassword(credentialsId: grouper-sonatype-login, usernameVariable: 'SONATYPE_USER', passwordVariable: 'SONATYPE_PWD')]) {
