@@ -24,7 +24,8 @@ node('docker') {
  
     if (git_tag ==~ tag_pattern ) {
         environment {
-          JAVA_HOME='/home/centos/agent/tools/hudson.model.JDK/Corretto-JDK17/amazon-corretto-17.0.19.10.1-linux-x64'
+          // this is the jenkins java version
+          JAVA_HOME='/home/centos/agent/tools/hudson.model.JDK/Corretto-JDK17/amazon-corretto-17.0.12.7.1-linux-x64'
         }
         stage("PgpImport") {
             withCredentials([file(credentialsId: gpg_cred_id, variable: 'GPG_KEYS')]) {
