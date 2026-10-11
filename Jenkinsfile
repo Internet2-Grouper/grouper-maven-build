@@ -16,7 +16,7 @@ node('docker') {
   
   // hard coding the tag name for this testing of jdk17
   // def git_tag = env.TAG_NAME ?: env.BRANCH_NAME
-  def git_tag = '7.7.0'
+  def git_tag = '7.8.0'
   def tag_pattern = /^(\d+\.\d+\.\w+)$/
 
   def grouper_src_branch = "GROUPER_RELEASE_${git_tag}"
@@ -77,7 +77,9 @@ node('docker') {
                     mavenOpts: '-Xmx2048m',
                     jdk: jdk_id
                     ) {
-                        sh "export JAVA_HOME=${java_home} && echo JAVA_HOME=\$JAVA_HOME && mvn -f grouper-parent deploy -Prelease -Dgpg.keyname='${gpg_key}'"
+                        // -Dmaven.test.skip=true: do not build/publish the -tests.jar artifacts (Maven Central release size limit).
+                        // Needs a GROUPER_RELEASE tag that includes GRP-7455 (test-jar deps in a profile), else the build fails
+                        sh "export JAVA_HOME=${java_home} && echo JAVA_HOME=\$JAVA_HOME && mvn -f grouper-parent deploy -Prelease -Dmaven.test.skip=true -Dgpg.keyname='${gpg_key}'"
                     }
             }
         }
