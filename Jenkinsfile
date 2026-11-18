@@ -16,14 +16,14 @@ node('docker') {
   
   // hard coding the tag name for this testing of jdk17
   // def git_tag = env.TAG_NAME ?: env.BRANCH_NAME
-  def git_tag = '4.26.0'
+  def git_tag = '4.26.1'
   def tag_pattern = /^(\d+\.\d+\.\w+)$/
 
   def grouper_src_branch = "GROUPER_RELEASE_${git_tag}"
  
     if (git_tag ==~ tag_pattern ) {
         environment {
-          JAVA_HOME='/home/centos/agent/tools/hudson.model.JDK/Corretto-JDK17/amazon-corretto-17.0.20.12.1-linux-x64'
+          JAVA_HOME='/home/centos/agent/tools/hudson.model.JDK/Corretto-JDK17/amazon-corretto-17.0.21.1.2-linux-x64'
         }
         stage("PgpImport") {
             withCredentials([file(credentialsId: gpg_cred_id, variable: 'GPG_KEYS')]) {
@@ -76,7 +76,9 @@ node('docker') {
                     mavenOpts: '-Xmx2048m',
                     jdk: jdk_id
                     ) {
-                        sh "export JAVA_HOME=${java_home} && echo JAVA_HOME=\$JAVA_HOME && mvn -f grouper-parent deploy -Prelease -Dgpg.keyname='${gpg_key}'"
+                        // -Dmaven.test.skip=true: do not build/publish the -tests.jar artifacts (Maven Central release size limit).
+                        // Needs a GROUPER_RELEASE tag that includes GRP-7455 (test-jar deps in a profile), else the build fails
+                        sh "export JAVA_HOME=${java_home} && echo JAVA_HOME=\$JAVA_HOME && mvn -f grouper-parent deploy -Prelease -Dmaven.test.skip=true -Dgpg.keyname='${gpg_key}'"
                     }
             }
         }
