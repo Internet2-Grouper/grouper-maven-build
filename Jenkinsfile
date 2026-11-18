@@ -16,14 +16,14 @@ node('docker') {
   
   // hard coding the tag name for this testing of jdk17
   // def git_tag = env.TAG_NAME ?: env.BRANCH_NAME
-  def git_tag = '6.5.0'
+  def git_tag = '6.5.1'
   def tag_pattern = /^(\d+\.\d+\.\w+)$/
 
   def grouper_src_branch = "GROUPER_RELEASE_${git_tag}"
  
     if (git_tag ==~ tag_pattern ) {
         environment {
-          JAVA_HOME='/home/centos/agent/tools/hudson.model.JDK/Corretto-JDK17/amazon-corretto-17.0.20.12.1-linux-x64'
+          JAVA_HOME='/home/centos/agent/tools/hudson.model.JDK/Corretto-JDK17/amazon-corretto-17.0.21.1.2-linux-x64'
         }
         stage("PgpImport") {
             withCredentials([file(credentialsId: gpg_cred_id, variable: 'GPG_KEYS')]) {
