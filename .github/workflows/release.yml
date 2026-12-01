@@ -1,0 +1,136 @@
+# Build the Grouper jars from a GROUPER_RELEASE_<version> tag of Internet2/grouper,
+# sign them, and (optionally) deploy them to Maven Central.
+#
+# This replaces the Jenkinsfile that used to live on one branch per release
+# (4.x, 6.x and 7.x all used the same Jenkinsfile, only git_tag differed).
+# Now there is one workflow on main and the version is an input:
+#
+#   Actions -> "Release Grouper jars" -> Run workflow -> version=7.10.1
+#
+# publish=false (the default) is a dry run: it builds and GPG-signs everything
+# with the release profile but does not upload.  publish=true runs "mvn deploy",
+# which stages the release on Sonatype (Maven Central).  As with Jenkins, the
+# staging repo is closed but not auto-released (nexus-staging-maven-plugin
+# autoReleaseAfterClose is not set in grouper-parent/pom.xml).
+#
+# Repo secrets this needs (Settings -> Secrets and variables -> Actions):
+#   GPG_PRIVATE_KEY   ASCII-armored private key for key id 30C7F312
+#                     (Jenkins credential "grouper-gpg-key")
+#   GPG_PASSPHRASE    passphrase for that key; leave unset if it has none
+#   SONATYPE_USER     Sonatype user token name    (Jenkins "grouper-sonatype-login")
+#   SONATYPE_PWD      Sonatype user token password (only needed when publish=true)
+
+name: Release Grouper jars
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Grouper version to build, e.g. 7.10.1 (tag GROUPER_RELEASE_<version> must already be pushed)"
+        required: true
+        type: string
+      publish:
+        description: "Deploy to Maven Central (false = build and sign only)"
+        required: false
+        type: boolean
+        default: false
+
+# Never run two builds of the same version at once (two deploys would create
+# two staging repos for the same version)
+concurrency:
+  group: release-${{ inputs.version }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  # Same key id the Jenkinsfile passed as -Dgpg.keyname
+  GPG_KEY_ID: "30C7F312"
+  # Jenkins ran maven with -Xmx2048m
+  MAVEN_OPTS: "-Xmx2048m"
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      # Same check as the Jenkinsfile tag_pattern /^(\d+\.\d+\.\w+)$/
+      - name: Validate version
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[A-Za-z0-9_]+$ ]]; then
+            echo "::error::version '$VERSION' does not match <major>.<minor>.<patch>"
+            exit 1
+          fi
+          echo "Building Grouper $VERSION from tag GROUPER_RELEASE_$VERSION, publish=${{ inputs.publish }}"
+
+      # The source is the public Internet2/grouper repo at the release tag (not this repo)
+      - name: Checkout Internet2/grouper at GROUPER_RELEASE_${{ inputs.version }}
+        uses: actions/checkout@v4
+        with:
+          repository: Internet2/grouper
+          ref: GROUPER_RELEASE_${{ inputs.version }}
+          fetch-depth: 1
+
+      # Jenkins used the Corretto-JDK17 tool; setup-java installs the latest Corretto 17
+      - name: Set up Corretto 17 and maven cache
+        uses: actions/setup-java@v4
+        with:
+          distribution: corretto
+          java-version: "17"
+          cache: maven
+
+      # Import the signing key into the default keyring.  maven-gpg-plugin 1.5 hands the
+      # passphrase to gpg on stdin, which gpg 2.x only accepts with loopback pinentry.
+      - name: Import GPG signing key
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+        run: |
+          if [ -z "$GPG_PRIVATE_KEY" ]; then
+            echo "::error::secret GPG_PRIVATE_KEY is not set"
+            exit 1
+          fi
+          mkdir -p ~/.gnupg && chmod 700 ~/.gnupg
+          echo "pinentry-mode loopback" >> ~/.gnupg/gpg.conf
+          echo "allow-loopback-pinentry" >> ~/.gnupg/gpg-agent.conf
+          gpgconf --kill gpg-agent || true
+          echo "$GPG_PRIVATE_KEY" | gpg --batch --import
+          gpg --list-secret-keys --keyid-format short "$GPG_KEY_ID"
+
+      # Jenkins stage 'Version': stamp the release version into every pom
+      - name: Set version
+        run: mvn -B -ntp -f grouper-parent versions:set -DnewVersion="${{ inputs.version }}" -DgenerateBackupPoms=false
+
+      # Jenkins stage 'Build'
+      - name: Build
+        run: mvn -B -ntp -s travis/mvn.settings.xml -f grouper-parent clean compile package
+
+      # Dry run: release profile (sources, javadoc stub, gpg sign) without uploading.
+      # -Dmaven.test.skip=true: no -tests.jar artifacts (Maven Central size limit, GRP-7455)
+      - name: Sign only (dry run, publish=false)
+        if: ${{ !inputs.publish }}
+        env:
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          mvn -B -ntp -s travis/mvn.settings.xml -f grouper-parent verify -Prelease \
+            -Dmaven.test.skip=true -Dgpg.keyname="$GPG_KEY_ID" ${GPG_PASSPHRASE:+-Dgpg.passphrase="$GPG_PASSPHRASE"}
+          echo "### Dry run for ${{ inputs.version }}: signed artifacts (not uploaded)" >> "$GITHUB_STEP_SUMMARY"
+          find . -path '*/target/*' -name '*.asc' | sort | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
+
+      # Jenkins stage 'Release'.  travis/mvn.settings.xml reads SONATYPE_USER / SONATYPE_PWD from env
+      - name: Deploy to Maven Central (publish=true)
+        if: ${{ inputs.publish }}
+        env:
+          SONATYPE_USER: ${{ secrets.SONATYPE_USER }}
+          SONATYPE_PWD: ${{ secrets.SONATYPE_PWD }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: |
+          if [ -z "$SONATYPE_USER" ] || [ -z "$SONATYPE_PWD" ]; then
+            echo "::error::secrets SONATYPE_USER / SONATYPE_PWD are not set"
+            exit 1
+          fi
+          mvn -B -ntp -s travis/mvn.settings.xml -f grouper-parent deploy -Prelease \
+            -Dmaven.test.skip=true -Dgpg.keyname="$GPG_KEY_ID" ${GPG_PASSPHRASE:+-Dgpg.passphrase="$GPG_PASSPHRASE"}
+          echo "### Deployed ${{ inputs.version }} to Sonatype staging" >> "$GITHUB_STEP_SUMMARY"
