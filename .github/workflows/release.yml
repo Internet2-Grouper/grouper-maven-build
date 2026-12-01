@@ -7,6 +7,9 @@
 #
 #   Actions -> "Release Grouper jars" -> Run workflow -> version=7.10.1
 #
+# The same workflow builds every line (4.x, 6.x, 7.x): e.g. version=4.27.1 builds
+# GROUPER_RELEASE_4.27.1.  All three lines use Java 17 and the same release profile.
+#
 # publish=false (the default) is a dry run: it builds and GPG-signs everything
 # with the release profile but does not upload.  publish=true runs "mvn deploy",
 # which stages the release on Sonatype (Maven Central).  As with Jenkins, the
@@ -16,6 +19,7 @@
 # Repo secrets this needs (Settings -> Secrets and variables -> Actions):
 #   GPG_PRIVATE_KEY   ASCII-armored private key for key id 30C7F312
 #                     (Jenkins credential "grouper-gpg-key")
+#   GPG_PASSPHRASE    passphrase for that key; optional, only passed to gpg when set
 #   SONATYPE_USER     Sonatype user token name    (Jenkins "grouper-sonatype-login")
 #   SONATYPE_PWD      Sonatype user token password (only needed when publish=true)
 
@@ -81,8 +85,9 @@ jobs:
           java-version: "17"
           cache: maven
 
-      # Import the signing key into the default keyring.  The key has no passphrase (Jenkins never
-      # passed one), so gpg signs non-interactively with no pinentry setup.
+      # Import the signing key into the default keyring.  If GPG_PASSPHRASE is set it is passed
+      # to maven-gpg-plugin 1.5, which hands it to gpg on stdin; gpg 2.x only accepts that with
+      # loopback pinentry, so turn that on.  For a key with no passphrase this is harmless.
       - name: Import GPG signing key
         env:
           GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
@@ -92,6 +97,9 @@ jobs:
             exit 1
           fi
           mkdir -p ~/.gnupg && chmod 700 ~/.gnupg
+          echo "pinentry-mode loopback" >> ~/.gnupg/gpg.conf
+          echo "allow-loopback-pinentry" >> ~/.gnupg/gpg-agent.conf
+          gpgconf --kill gpg-agent || true
           echo "$GPG_PRIVATE_KEY" | gpg --batch --import
           gpg --list-secret-keys --keyid-format short "$GPG_KEY_ID"
 
@@ -107,9 +115,11 @@ jobs:
       # -Dmaven.test.skip=true: no -tests.jar artifacts (Maven Central size limit, GRP-7455)
       - name: Sign only (dry run, publish=false)
         if: ${{ !inputs.publish }}
+        env:
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
         run: |
           mvn -B -ntp -s travis/mvn.settings.xml -f grouper-parent verify -Prelease \
-            -Dmaven.test.skip=true -Dgpg.keyname="$GPG_KEY_ID"
+            -Dmaven.test.skip=true -Dgpg.keyname="$GPG_KEY_ID" ${GPG_PASSPHRASE:+-Dgpg.passphrase="$GPG_PASSPHRASE"}
           echo "### Dry run for ${{ inputs.version }}: signed artifacts (not uploaded)" >> "$GITHUB_STEP_SUMMARY"
           find . -path '*/target/*' -name '*.asc' | sort | sed 's/^/    /' >> "$GITHUB_STEP_SUMMARY"
 
@@ -119,11 +129,12 @@ jobs:
         env:
           SONATYPE_USER: ${{ secrets.SONATYPE_USER }}
           SONATYPE_PWD: ${{ secrets.SONATYPE_PWD }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
         run: |
           if [ -z "$SONATYPE_USER" ] || [ -z "$SONATYPE_PWD" ]; then
             echo "::error::secrets SONATYPE_USER / SONATYPE_PWD are not set"
             exit 1
           fi
           mvn -B -ntp -s travis/mvn.settings.xml -f grouper-parent deploy -Prelease \
-            -Dmaven.test.skip=true -Dgpg.keyname="$GPG_KEY_ID"
+            -Dmaven.test.skip=true -Dgpg.keyname="$GPG_KEY_ID" ${GPG_PASSPHRASE:+-Dgpg.passphrase="$GPG_PASSPHRASE"}
           echo "### Deployed ${{ inputs.version }} to Sonatype staging" >> "$GITHUB_STEP_SUMMARY"
